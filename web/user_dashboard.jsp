@@ -1,0 +1,159 @@
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%@page import="com.freshcart.entity.Customer"%>
+<%@page import="com.freshcart.entity.CustomerOrder"%>
+<%@page import="com.freshcart.ejb.OrderBean"%>
+<%@page import="java.util.List"%>
+<%@page import="java.text.SimpleDateFormat"%>
+<%@page import="javax.naming.InitialContext"%>
+<!DOCTYPE html>
+<%
+    Customer user = (Customer) session.getAttribute("currentCustomer");
+    if (user == null) { response.sendRedirect("login.jsp"); return; }
+%>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account  FreshCart</title>
+    <link rel="stylesheet" type="text/css" href="css/style.css">
+    <style>
+        .dashboard-hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1a9e5c 100%);
+            padding: 40px 48px; color: white; margin-bottom: 32px;
+        }
+        .dashboard-hero h2 { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+        .dashboard-hero p  { color: rgba(255,255,255,0.7); font-size: 14px; }
+        .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 28px; }
+        .stat-card { background: white; border-radius: 14px; padding: 20px 24px;
+                     box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid #e2e8f0; text-align: center; }
+        .stat-card h4 { font-size: 30px; font-weight: 800; color: #1a9e5c; margin-bottom: 4px; }
+        .stat-card p  { font-size: 13px; color: #94a3b8; }
+        .order-card { background: white; border-radius: 14px; margin-bottom: 16px;
+                      box-shadow: 0 2px 8px rgba(0,0,0,0.07); border: 1px solid #e2e8f0;
+                      overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+        .order-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.1); }
+        .order-header { display: flex; justify-content: space-between; align-items: center;
+                        padding: 16px 24px; border-bottom: 1px solid #f1f5f9; }
+        .order-id { font-size: 13px; color: #94a3b8; }
+        .order-id span { font-weight: 800; color: #0f172a; font-size: 15px; }
+        .confirm-num { background: #dcfce7; color: #16a34a; padding: 4px 14px;
+                       border-radius: 50px; font-size: 13px; font-weight: 700; }
+        .order-body { display: flex; justify-content: space-between; align-items: center;
+                      padding: 16px 24px; }
+        .order-meta { display: flex; gap: 32px; }
+        .meta-item p  { font-size: 11px; color: #94a3b8; font-weight: 600;
+                        text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+        .meta-item h5 { font-size: 15px; font-weight: 700; color: #0f172a; }
+        .status-badge { background: #f0fdf4; color: #16a34a; padding: 8px 16px;
+                        border-radius: 8px; font-size: 13px; font-weight: 600;
+                        border: 1px solid #bbf7d0; }
+        .empty-orders { text-align: center; padding: 60px 24px; background: white;
+                        border-radius: 14px; border: 2px dashed #e2e8f0; }
+        .empty-orders .icon { font-size: 56px; margin-bottom: 16px; }
+        .page-wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 48px; }
+        .section-title { font-size: 18px; font-weight: 800; color: #0f172a;
+                         margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .order-number { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    </style>
+</head>
+<body style="background:#f8fafc;">
+
+<!-- NAVBAR -->
+<nav class="top-nav">
+    <div class="logo">
+        <a href="index.jsp" style="text-decoration:none;"><span class="logo-text"> FreshCart</span></a>
+    </div>
+    <div class="nav-links">
+        <a href="index.jsp"> Shop</a>
+        <a href="cart.jsp">🛒 Cart</a>
+        <a href="LogoutServlet" style="color:#ef4444;">Sign Out</a>
+    </div>
+</nav>
+
+<!-- HERO HEADER -->
+<div class="dashboard-hero">
+    <h2> Welcome back, <%= user.getName() %>!</h2>
+    <p> <%= user.getEmail() %> &nbsp;|&nbsp; 📱 <%= user.getPhone() != null ? user.getPhone() : "—" %></p>
+</div>
+
+<div class="page-wrap">
+<%
+    InitialContext ic = new InitialContext();
+    OrderBean orderBean = (OrderBean) ic.lookup("java:module/OrderBean");
+    List<CustomerOrder> myOrders = orderBean.getCustomerOrders(user.getId());
+
+    int totalOrders = (myOrders != null) ? myOrders.size() : 0;
+    double totalSpent = 0;
+    if (myOrders != null) {
+        for (CustomerOrder o : myOrders) {
+            if (o.getAmount() != null) totalSpent += o.getAmount().doubleValue();
+        }
+    }
+    SimpleDateFormat sdf = new SimpleDateFormat("dd MMM yyyy, hh:mm a");
+%>
+
+    <!-- STATS -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <h4><%= totalOrders %></h4>
+            <p> Total Orders</p>
+        </div>
+        <div class="stat-card">
+            <h4>RM <%= String.format("%.2f", totalSpent) %></h4>
+            <p> Total Spent</p>
+        </div>
+        <div class="stat-card">
+            <h4><%= totalOrders > 0 ? "Active" : "New" %></h4>
+            <p> Account Status</p>
+        </div>
+    </div>
+
+    <!-- ORDER HISTORY -->
+    <div class="section-title"> Purchase History</div>
+
+    <% if (myOrders != null && !myOrders.isEmpty()) {
+        for (CustomerOrder o : myOrders) {
+            String dateStr = (o.getDateCreated() != null) ? sdf.format(o.getDateCreated()) : "—";
+    %>
+    <div class="order-card">
+        <div class="order-header">
+            <div>
+                <div class="order-id">Order <span>#<%= o.getId() %></span></div>
+                <div class="order-number">Placed on <%= dateStr %></div>
+            </div>
+            <span class="confirm-num">FC-<%= o.getConfirmationNumber() %></span>
+        </div>
+        <div class="order-body">
+            <div class="order-meta">
+                <div class="meta-item">
+                    <p>Date & Time</p>
+                    <h5><%= dateStr %></h5>
+                </div>
+                <div class="meta-item">
+                    <p>Total Amount</p>
+                    <h5 style="color:#1a9e5c;">RM <%= String.format("%.2f", o.getAmount()) %></h5>
+                </div>
+                <div class="meta-item">
+                    <p>Confirmation</p>
+                    <h5>#<%= o.getConfirmationNumber() %></h5>
+                </div>
+            </div>
+            <div class="status-badge">✅ Delivered</div>
+        </div>
+    </div>
+    <% } } else { %>
+    <div class="empty-orders">
+        <div class="icon">🛒</div>
+        <h3 style="font-weight:800;color:#0f172a;margin-bottom:8px;">No orders yet!</h3>
+        <p style="color:#94a3b8;margin-bottom:24px;">Start shopping to see your purchase history here.</p>
+        <a href="index.jsp" class="btn-primary" style="text-decoration:none;">Browse Products →</a>
+    </div>
+    <% } %>
+
+</div>
+
+<footer class="footer">
+    <p><strong>FreshCart</strong> &copy; 2026 &nbsp;|&nbsp; My Account</p>
+</footer>
+</body>
+</html>
