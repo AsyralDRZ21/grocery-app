@@ -1,8 +1,10 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@page import="com.freshcart.entity.Customer"%>
 <%@page import="java.util.List"%>
+<%@page import="java.util.Map"%>
 <%@page import="com.freshcart.entity.Product"%>
 <%@page import="com.freshcart.ejb.ProductBean"%>
+<%@page import="com.freshcart.ejb.ReviewBean"%>
 <%@page import="javax.naming.InitialContext"%>
 <%@page import="com.freshcart.model.CartItem"%>
 <!DOCTYPE html>
@@ -121,11 +123,19 @@
     try {
         InitialContext ic = new InitialContext();
         ProductBean pBean = (ProductBean) ic.lookup("java:module/ProductBean");
+        ReviewBean rBean = (ReviewBean) ic.lookup("java:module/ReviewBean");
+
         List<Product> allProducts = pBean.getAllProducts();
+        Map<Integer, Double> ratingMap = rBean.getAllAverageRatings();
+        Map<Integer, Integer> reviewCountMap = rBean.getAllReviewCounts();
 
         if (allProducts != null && !allProducts.isEmpty()) {
             for (Product p : allProducts) {
                 String cat = p.getDescription() != null ? p.getDescription() : "";
+                Double pRating = ratingMap != null ? ratingMap.get(p.getId()) : null;
+                double currentRating = pRating != null ? pRating : 0.0;
+                Integer pCount = reviewCountMap != null ? reviewCountMap.get(p.getId()) : null;
+                int currentReviews = pCount != null ? pCount : 0;
 
                 // Pilih gambar kategori (Java 5 compatible - guna if-else)
                 String catFile;
@@ -161,20 +171,34 @@
                 }
 %>
     <div class="product-card" data-category="<%= p.getDescription() != null ? p.getDescription() : "" %>">
-        <div class="product-img-wrap">
-            <% if (!p.isInStock()) { %>
-                <span class="product-badge" style="background:#ef4444;">Out of Stock</span>
-            <% } else if (p.getStockQuantity() <= 5) { %>
-                <span class="product-badge" style="background:#f97316;">Only <%= p.getStockQuantity() %> left!</span>
-            <% } else { %>
-                <span class="product-badge">Fresh</span>
-            <% } %>
-            <img src="<%= imgSrc %>" class="product-img" alt="<%= p.getName() %>"
-                 onerror="this.onerror=null;this.src='<%= fallbackSrc %>'">
-        </div>
+        <a href="product_detail.jsp?id=<%= p.getId() %>" style="text-decoration:none;color:inherit;display:block;">
+            <div class="product-img-wrap">
+                <% if (!p.isInStock()) { %>
+                    <span class="product-badge" style="background:#ef4444;">Out of Stock</span>
+                <% } else if (p.getStockQuantity() <= 5) { %>
+                    <span class="product-badge" style="background:#f97316;">Only <%= p.getStockQuantity() %> left!</span>
+                <% } else { %>
+                    <span class="product-badge">Fresh</span>
+                <% } %>
+                <img src="<%= imgSrc %>" class="product-img" alt="<%= p.getName() %>"
+                     onerror="this.onerror=null;this.src='<%= fallbackSrc %>'">
+            </div>
+        </a>
         <div class="product-body">
             <div class="product-category"><%= p.getDescription() != null ? p.getDescription() : "Grocery" %></div>
-            <div class="product-title"><%= p.getName() %></div>
+            <a href="product_detail.jsp?id=<%= p.getId() %>" style="text-decoration:none;color:inherit;">
+                <div class="product-title"><%= p.getName() %></div>
+            </a>
+            
+            <!-- Customer Rating Display -->
+            <a href="product_detail.jsp?id=<%= p.getId() %>" style="text-decoration:none;margin-bottom:8px;display:inline-block;">
+                <div class="stars-display">
+                    <span style="color:#f59e0b;">★</span>
+                    <span class="rating-num"><%= currentRating > 0 ? String.format("%.1f", currentRating) : "New" %></span>
+                    <span class="rating-count">(<%= currentReviews %> <%= currentReviews == 1 ? "review" : "reviews" %>)</span>
+                </div>
+            </a>
+
             <div class="product-bottom">
                 <div class="price">RM <%= String.format("%.2f", p.getPrice()) %><small>/unit</small></div>
                 <% if (p.isInStock()) { %>

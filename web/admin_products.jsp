@@ -43,6 +43,10 @@
     </div>
     <div class="nav-links">
         <a href="admin_dashboard.jsp" style="color:#94a3b8;">Dashboard</a>
+        <a href="admin_products.jsp" style="color:#22c55e;font-weight:700;">Products</a>
+        <a href="admin_reports.jsp" style="color:#94a3b8;">Reports</a>
+        <a href="admin_bestsellers.jsp" style="color:#94a3b8;">Best Sellers</a>
+        <a href="admin_feedback.jsp" style="color:#94a3b8;">Customer Feedback</a>
         <a href="index.jsp" style="color:#94a3b8;">View Store</a>
         <a href="LogoutServlet" style="color:#ef4444;">Sign Out</a>
     </div>

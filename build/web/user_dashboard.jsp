@@ -138,7 +138,12 @@
                     <h5>#<%= o.getConfirmationNumber() %></h5>
                 </div>
             </div>
-            <div class="status-badge">✅ Delivered</div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <a href="index.jsp" class="btn-secondary" style="font-size:12px;padding:6px 12px;text-decoration:none;">
+                    ⭐ Rate Products
+                </a>
+                <div class="status-badge">✅ Delivered</div>
+            </div>
         </div>
     </div>
     <% } } else { %>
