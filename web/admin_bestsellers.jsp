@@ -27,10 +27,14 @@
 
     int totalSoldSum = 0;
     double totalRevenueSum = 0.0;
+    int chartMaxSold = 0;
     if (productList != null) {
         for (TopProductSale item : productList) {
             totalSoldSum += item.getTotalQuantitySold();
             totalRevenueSum += item.getTotalRevenue().doubleValue();
+            if (item.getTotalQuantitySold() > chartMaxSold) {
+                chartMaxSold = item.getTotalQuantitySold();
+            }
         }
     }
 %>
@@ -38,7 +42,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Draft Sale & Best Sellers – FreshCart Admin</title>
+    <title>Sales Performance – FreshCart Admin</title>
     <link rel="stylesheet" type="text/css" href="css/style.css">
     <style>
         .tab-btn {
@@ -73,6 +77,54 @@
             object-fit: cover;
             background: #f1f5f9;
         }
+        .sales-chart-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 22px 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-sm);
+        }
+        .sales-chart-row {
+            display: grid;
+            grid-template-columns: minmax(120px, 210px) minmax(80px, 1fr) 76px;
+            align-items: center;
+            gap: 14px;
+            margin-top: 15px;
+        }
+        .sales-chart-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 650;
+        }
+        .sales-chart-track {
+            height: 18px;
+            background: #f1f5f9;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .sales-chart-bar {
+            height: 100%;
+            min-width: 5px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #16a34a, #4ade80);
+        }
+        .sales-chart-row.top-1 .sales-chart-bar { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+        .sales-chart-row.top-2 .sales-chart-bar { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+        .sales-chart-row.top-3 .sales-chart-bar { background: linear-gradient(90deg, #0f9f75, #34d399); }
+        .sales-chart-value {
+            text-align: right;
+            color: #0f172a;
+            font-weight: 800;
+            font-size: 13px;
+        }
+        @media (max-width: 700px) {
+            .sales-chart-card { padding: 18px 14px; }
+            .sales-chart-row { grid-template-columns: minmax(90px, 1fr) minmax(70px, 1.2fr) 58px; gap: 9px; }
+        }
     </style>
 </head>
 <body style="background:#f8fafc;">
@@ -99,20 +151,20 @@
     <div class="page-header" style="margin-bottom:20px;">
         <div>
             <h2 style="font-size:26px;font-weight:800;color:#0f172a;">
-                <%= "slow".equals(viewMode) ? "🏷️ Draft Sale Candidates (Slow Moving Stock)" : "🏆 Best Sellers (Yang Paling Laku)" %>
+                <%= "slow".equals(viewMode) ? "Promotion Candidates (Slow-Moving Inventory)" : "Top-Selling Products" %>
             </h2>
             <p style="color:#94a3b8;font-size:14px;margin-top:4px;">
                 <%= "slow".equals(viewMode) 
-                    ? "Identify slow-selling or excess inventory to plan promotional draft sales and clearance discounts."
-                    : "Track top performing products by quantity sold and total revenue to optimize stock replenishment." %>
+                    ? "Review low-selling products with available inventory when planning promotions."
+                    : "Review products ranked by units sold and revenue to support inventory planning." %>
             </p>
         </div>
         <div style="display:flex;gap:12px;">
             <a href="admin_bestsellers.jsp?view=top" class="tab-btn <%= "top".equals(viewMode) ? "active" : "inactive" %>">
-                🔥 Yang Paling Laku (Top Sellers)
+                Top-Selling Products
             </a>
             <a href="admin_bestsellers.jsp?view=slow" class="tab-btn <%= "slow".equals(viewMode) ? "active" : "inactive" %>">
-                🏷️ Draft Sale (Yang Kurang Laku)
+                Promotion Candidates
             </a>
         </div>
     </div>
@@ -132,6 +184,38 @@
             <p>Total Revenue Contribution</p>
         </div>
     </div>
+
+    <% if (!"slow".equals(viewMode)) { %>
+    <!-- TOP SELLERS GRAPH -->
+    <section class="sales-chart-card" aria-label="Top selling products chart">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;">
+            <div>
+                <h3 style="margin:0;color:#0f172a;font-size:18px;">Most Purchased Products</h3>
+                <p style="margin:5px 0 0;color:#94a3b8;font-size:13px;">Top 10 products ranked by units sold across customer orders</p>
+            </div>
+            <span style="background:#f0fdf4;color:#15803d;padding:6px 10px;border-radius:50px;font-size:12px;font-weight:700;">Units sold</span>
+        </div>
+        <% if (productList != null && !productList.isEmpty()) {
+            int chartRows = Math.min(10, productList.size());
+            for (int chartIndex = 0; chartIndex < chartRows; chartIndex++) {
+                TopProductSale chartItem = productList.get(chartIndex);
+                int barWidth = chartMaxSold > 0 ? (int) Math.round(chartItem.getTotalQuantitySold() * 100.0 / chartMaxSold) : 0;
+        %>
+        <div class="sales-chart-row <%= chartIndex < 3 ? "top-" + (chartIndex + 1) : "" %>" title="<%= chartItem.getProductName() %>: <%= chartItem.getTotalQuantitySold() %> units sold">
+            <div class="sales-chart-name"><%= chartItem.getProductName() %></div>
+            <div class="sales-chart-track" role="img" aria-label="<%= chartItem.getTotalQuantitySold() %> units sold">
+                <div class="sales-chart-bar" style="width:<%= barWidth %>%;"></div>
+            </div>
+            <div class="sales-chart-value"><%= chartItem.getTotalQuantitySold() %> units</div>
+        </div>
+        <%  }
+           } else { %>
+        <div style="margin-top:18px;padding:26px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;color:#64748b;">
+            No completed purchases to chart yet.
+        </div>
+        <% } %>
+    </section>
+    <% } %>
 
     <!-- SALES RANKING TABLE -->
     <div class="dashboard-card" style="padding:0;overflow:hidden;">
@@ -171,11 +255,11 @@
                             // Insight recommendation
                             String insightBadge;
                             if (p.getTotalQuantitySold() >= 10) {
-                                insightBadge = "<span style='background:#dcfce7;color:#16a34a;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:700;'>🔥 Best Seller</span>";
+                                insightBadge = "<span style='background:#dcfce7;color:#16a34a;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:700;'>Top Seller</span>";
                             } else if (p.getTotalQuantitySold() > 0) {
-                                insightBadge = "<span style='background:#f0fdf4;color:#15803d;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:600;'>📈 Steady Demand</span>";
+                                insightBadge = "<span style='background:#f0fdf4;color:#15803d;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:600;'>Consistent Demand</span>";
                             } else {
-                                insightBadge = "<span style='background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:700;'>⚠️ Draft Promo Sale</span>";
+                                insightBadge = "<span style='background:#fee2e2;color:#b91c1c;padding:4px 10px;border-radius:50px;font-size:12px;font-weight:700;'>Promotion Candidate</span>";
                             }
                 %>
                     <tr>
