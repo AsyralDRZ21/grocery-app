@@ -5,6 +5,7 @@
 <%@page import="java.util.List"%>
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="javax.naming.InitialContext"%>
+<%@page import="com.freshcart.ejb.ReviewBean"%>
 <!DOCTYPE html>
 <%
     Customer user = (Customer) session.getAttribute("currentCustomer");
@@ -81,6 +82,7 @@
     InitialContext ic = new InitialContext();
     OrderBean orderBean = (OrderBean) ic.lookup("java:module/OrderBean");
     List<CustomerOrder> myOrders = orderBean.getCustomerOrders(user.getId());
+    ReviewBean reviewBean = (ReviewBean) ic.lookup("java:module/ReviewBean");
 
     int totalOrders = (myOrders != null) ? myOrders.size() : 0;
     double totalSpent = 0;
@@ -109,11 +111,108 @@
     </div>
 
     <!-- ORDER HISTORY -->
-    <div class="section-title"> Purchase History</div>
+    <%
+        String reviewMessage = request.getParameter("review");
+        if ("success".equals(reviewMessage)) {
+    %>
+        <div style="background:#dcfce7;color:#166534;padding:14px;border-radius:8px;margin-bottom:20px;">
+            ✅ Your review has been submitted successfully!
+        </div>
+    <%
+        } else if ("failed".equals(reviewMessage)) {
+    %>
+        <div style="background:#fee2e2;color:#991b1b;padding:14px;border-radius:8px;margin-bottom:20px;">
+            ❌ Unable to submit your review. Please try again.
+        </div>
+    <%
+        }
+    %>
+    
+    <%
+        String writeReviewId = request.getParameter("writeReview");
 
+        if (writeReviewId != null) {
+            try {
+                int selectedOrderId = Integer.parseInt(writeReviewId);
+
+                boolean orderBelongsToCustomer = false;
+
+                for (CustomerOrder order : myOrders) {
+                    if (order.getId() != null &&
+                        order.getId().intValue() == selectedOrderId) {
+                        orderBelongsToCustomer = true;
+                        break;
+                    }
+                }
+
+                if (orderBelongsToCustomer &&
+                    !reviewBean.hasReviewed(selectedOrderId)) {
+    %>
+
+    <div style="background:white;padding:25px;border-radius:12px;margin-bottom:25px;border:1px solid #e5e7eb;">
+
+        <h2 style="color:#166534;margin-top:0;">⭐ Write a Review</h2>
+
+        <p>Order #<%= selectedOrderId %></p>
+
+        <form action="ReviewServlet" method="POST">
+
+            <input type="hidden" name="orderId"
+                   value="<%= selectedOrderId %>">
+
+            <label style="font-weight:700;">Your Rating</label>
+
+            <div style="margin:12px 0;">
+                <% for (int i = 1; i <= 5; i++) { %>
+                    <label style="margin-right:12px;">
+                        <input type="radio" name="rating"
+                               value="<%= i %>" required>
+                        <%= i %> ⭐
+                    </label>
+                <% } %>
+            </div>
+
+            <label style="font-weight:700;">Your Feedback</label>
+
+            <textarea name="reviewText"
+                      rows="5"
+                      required
+                      maxlength="2000"
+                      placeholder="Share your shopping experience..."
+                      style="width:100%;padding:12px;margin-top:10px;border:1px solid #d1d5db;border-radius:8px;box-sizing:border-box;"></textarea>
+
+            <div style="margin-top:18px;">
+
+                <button type="submit"
+                        style="background:#1a9e5c;color:white;padding:11px 22px;border:none;border-radius:8px;cursor:pointer;font-weight:700;">
+                    Submit Review
+                </button>
+
+                <a href="user_dashboard.jsp"
+                   style="margin-left:12px;color:#6b7280;text-decoration:none;">
+                    Cancel
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    <%
+                }
+            } catch (NumberFormatException e) {
+                // Invalid order ID
+            }
+        }
+    %>
+    
+    <div class="section-title"> Purchase History</div>
+    
     <% if (myOrders != null && !myOrders.isEmpty()) {
         for (CustomerOrder o : myOrders) {
             String dateStr = (o.getDateCreated() != null) ? sdf.format(o.getDateCreated()) : "—";
+            boolean alreadyReviewed = reviewBean.hasReviewed(o.getId());
     %>
     <div class="order-card">
         <div class="order-header">
@@ -138,13 +237,26 @@
                     <h5>#<%= o.getConfirmationNumber() %></h5>
                 </div>
             </div>
-            <div style="display:flex;align-items:center;gap:10px;">
-                <a href="index.jsp" class="btn-secondary" style="font-size:12px;padding:6px 12px;text-decoration:none;">
-                    ⭐ Rate Products
-                </a>
-                <div class="status-badge">✅ Delivered</div>
-            </div>
+            <div class="status-badge">✅ Delivered</div>
         </div>
+             <div style="padding:0 24px 18px;text-align:right;">
+
+                <% if (alreadyReviewed) { %>
+
+                    <span style="background:#eff6ff;color:#2563eb;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;">
+                        ✓ Reviewed
+                    </span>
+
+                <% } else { %>
+
+                    <a href="user_dashboard.jsp?writeReview=<%= o.getId() %>"
+                        style="display:inline-block;background:#1a9e5c;color:white;padding:9px 18px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
+                         ⭐ Write a Review
+                     </a>
+
+                <% } %>
+
+            </div> 
     </div>
     <% } } else { %>
     <div class="empty-orders">

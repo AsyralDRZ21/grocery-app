@@ -1,3 +1,8 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+
 package com.freshcart.servlet;
 
 import com.freshcart.ejb.ReviewBean;
@@ -18,44 +23,49 @@ public class ReviewServlet extends HttpServlet {
     private ReviewBean reviewBean;
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
             throws ServletException, IOException {
 
-        request.setCharacterEncoding("UTF-8");
-        HttpSession session = request.getSession();
-        Customer customer = (Customer) session.getAttribute("currentCustomer");
+        HttpSession session = request.getSession(false);
 
-        String productIdStr = request.getParameter("productId");
-        int productId = 0;
-        try {
-            productId = Integer.parseInt(productIdStr);
-        } catch (Exception e) {
-            response.sendRedirect("index.jsp");
+        // Check customer login
+        if (session == null ||
+            session.getAttribute("currentCustomer") == null) {
+            response.sendRedirect("login.jsp");
             return;
         }
 
-        // Customer must be logged in to leave a review
-        if (customer == null) {
-            response.sendRedirect("login.jsp?redirect=product_detail.jsp?id=" + productId);
-            return;
-        }
+        Customer customer =
+            (Customer) session.getAttribute("currentCustomer");
 
         try {
-            int rating = Integer.parseInt(request.getParameter("rating"));
-            String comments = request.getParameter("comments");
+            int orderId = Integer.parseInt(
+                request.getParameter("orderId"));
 
-            reviewBean.addReview(productId, customer.getId(), customer.getName(), rating, comments);
+            int rating = Integer.parseInt(
+                request.getParameter("rating"));
 
-            response.sendRedirect("product_detail.jsp?id=" + productId + "&review=success");
-        } catch (Exception e) {
-            e.printStackTrace();
-            response.sendRedirect("product_detail.jsp?id=" + productId + "&review=error");
+            String reviewText = request.getParameter("reviewText");
+
+            boolean success = reviewBean.submitReview(
+                orderId,
+                customer.getId(),
+                rating,
+                reviewText
+            );
+
+            if (success) {
+                response.sendRedirect(
+                    "user_dashboard.jsp?review=success");
+            } else {
+                response.sendRedirect(
+                    "user_dashboard.jsp?review=failed");
+            }
+
+        } catch (NumberFormatException e) {
+            response.sendRedirect(
+                "user_dashboard.jsp?review=failed");
         }
-    }
-
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        response.sendRedirect("index.jsp");
     }
 }

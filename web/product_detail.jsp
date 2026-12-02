@@ -3,7 +3,7 @@
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="com.freshcart.entity.Customer"%>
 <%@page import="com.freshcart.entity.Product"%>
-<%@page import="com.freshcart.entity.ProductReview"%>
+<%@page import="com.freshcart.entity.Review"%>
 <%@page import="com.freshcart.ejb.ProductBean"%>
 <%@page import="com.freshcart.ejb.ReviewBean"%>
 <%@page import="com.freshcart.model.CartItem"%>
@@ -29,7 +29,7 @@
         return;
     }
 
-    List<ProductReview> reviews = reviewBean.getReviewsByProduct(productId);
+    List<Review> reviews = reviewBean.getReviewsByProduct(productId);
     double avgRating = reviewBean.getAverageRating(productId);
     int reviewCount = reviewBean.getReviewCount(productId);
 
@@ -253,33 +253,10 @@
             <h3 style="font-size:16px;font-weight:700;color:var(--dark);margin-bottom:8px;">Write a Review</h3>
 
             <% if (loggedInUser != null) { %>
-                <form action="ReviewServlet" method="POST">
-                    <input type="hidden" name="productId" value="<%= product.getId() %>">
-
-                    <label style="font-size:13px;font-weight:600;color:var(--gray-600);display:block;margin-bottom:4px;">
-                        Select Your Rating:
-                    </label>
-
-                    <!-- Interactive Star Selector -->
-                    <div class="star-rating-input">
-                        <input type="radio" id="star5" name="rating" value="5" required checked><label for="star5" title="5 stars">★</label>
-                        <input type="radio" id="star4" name="rating" value="4"><label for="star4" title="4 stars">★</label>
-                        <input type="radio" id="star3" name="rating" value="3"><label for="star3" title="3 stars">★</label>
-                        <input type="radio" id="star2" name="rating" value="2"><label for="star2" title="2 stars">★</label>
-                        <input type="radio" id="star1" name="rating" value="1"><label for="star1" title="1 star">★</label>
-                    </div>
-
-                    <div class="form-group" style="margin-bottom:14px;">
-                        <label for="comments" style="font-size:13px;font-weight:600;color:var(--gray-600);display:block;margin-bottom:6px;">
-                            Your Review &amp; Comments:
-                        </label>
-                        <textarea id="comments" name="comments" rows="3" placeholder="Share your experience about the taste, freshness, delivery, or packaging..." required style="resize:vertical;"></textarea>
-                    </div>
-
-                    <button type="submit" class="btn-primary" style="width:auto;padding:10px 24px;">
-                        ✍️ Submit Review
-                    </button>
-                </form>
+                <div class="alert alert-info">
+                    To submit a product review, please visit My Orders
+                    and select the order containing this product.
+                </div>
             <% } else { %>
                 <div style="text-align:center;padding:16px;">
                     <p style="color:var(--gray-600);font-size:14px;margin-bottom:12px;">
@@ -300,7 +277,7 @@
 
             <%
                 if (reviews != null && !reviews.isEmpty()) {
-                    for (ProductReview rev : reviews) {
+                    for (Review rev : reviews) {
             %>
                 <div class="review-item">
                     <div class="review-header">
@@ -311,7 +288,7 @@
                             <span><%= rev.getCustomerName() %></span>
                         </div>
                         <div class="review-date">
-                            <%= rev.getDatePosted() != null ? df.format(rev.getDatePosted()) : "Recently" %>
+                            <%= rev.getCreatedAt() != null ? df.format(rev.getCreatedAt()) : "Recently" %>
                         </div>
                     </div>
                     <div style="margin-bottom:6px;">
@@ -321,7 +298,7 @@
                         <span style="font-size:12px;font-weight:700;color:var(--dark);margin-left:4px;"><%= rev.getRating() %>.0</span>
                     </div>
                     <div class="review-body">
-                        <%= rev.getComments() %>
+                        <%= rev.getReviewText() %>
                     </div>
                 </div>
             <%

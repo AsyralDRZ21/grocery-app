@@ -1,10 +1,9 @@
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%@page import="java.util.List"%>
 <%@page import="java.text.SimpleDateFormat"%>
-<%@page import="com.freshcart.entity.ProductReview"%>
+<%@page import="com.freshcart.entity.Review"%>
 <%@page import="com.freshcart.entity.Product"%>
 <%@page import="com.freshcart.ejb.ReviewBean"%>
-<%@page import="com.freshcart.ejb.ProductBean"%>
 <%@page import="javax.naming.InitialContext"%>
 <!DOCTYPE html>
 <%
@@ -19,9 +18,8 @@
 
     InitialContext ic = new InitialContext();
     ReviewBean reviewBean = (ReviewBean) ic.lookup("java:module/ReviewBean");
-    ProductBean productBean = (ProductBean) ic.lookup("java:module/ProductBean");
 
-    List<ProductReview> allReviews = reviewBean.getAllReviews();
+    List<Review> allReviews = reviewBean.getAllReviews();
 
     // Summary calculations
     int totalReviews = allReviews != null ? allReviews.size() : 0;
@@ -29,7 +27,7 @@
     int count5Star = 0, countLowStar = 0;
 
     if (allReviews != null) {
-        for (ProductReview r : allReviews) {
+        for (Review r : allReviews) {
             sumRatings += r.getRating();
             if (r.getRating() >= 5) count5Star++;
             if (r.getRating() <= 2) countLowStar++;
@@ -147,7 +145,7 @@
                 <thead>
                     <tr>
                         <th style="width:60px;">#ID</th>
-                        <th>Product</th>
+                        <th>Order ID</th>
                         <th>Customer</th>
                         <th>Rating</th>
                         <th>Comment / Feedback</th>
@@ -159,22 +157,19 @@
                 <%
                     boolean hasItems = false;
                     if (allReviews != null && !allReviews.isEmpty()) {
-                        for (ProductReview rev : allReviews) {
+                        for (Review rev : allReviews) {
                             // Apply filter
                             if ("low".equals(ratingFilter) && rev.getRating() > 2) continue;
                             if ("5".equals(ratingFilter) && rev.getRating() != 5) continue;
                             hasItems = true;
-
-                            Product prod = productBean.getProductById(rev.getProductId());
-                            String prodName = (prod != null) ? prod.getName() : ("Product #" + rev.getProductId());
 
                             String badgeClass = rev.getRating() >= 4 ? "rating-high" : (rev.getRating() == 3 ? "rating-mid" : "rating-low");
                 %>
                     <tr>
                         <td style="font-weight:700;color:#94a3b8;">#<%= rev.getId() %></td>
                         <td>
-                            <strong style="color:#0f172a;"><%= prodName %></strong>
-                            <div style="font-size:11px;color:#94a3b8;">PROD-<%= rev.getProductId() %></div>
+                            <strong style="color:#0f172a;">#<%= rev.getCustomerOrderId() %></strong>
+                            <div style="font-size:11px;color:#94a3b8;">PROD-<%= rev.getCustomerOrderId() %></div>
                         </td>
                         <td>
                             <strong><%= rev.getCustomerName() %></strong>
@@ -192,13 +187,13 @@
                         </td>
                         <td style="max-width:320px;line-height:1.4;">
                             <div style="color:#334155;font-size:14px;">
-                                <%= (rev.getComments() != null && !rev.getComments().trim().isEmpty()) 
-                                    ? rev.getComments() 
+                                <%= (rev.getReviewText() != null && !rev.getReviewText().trim().isEmpty()) 
+                                    ? rev.getReviewText() 
                                     : "<em style='color:#94a3b8;'>No written comment provided.</em>" %>
                             </div>
                         </td>
                         <td style="font-size:13px;color:#64748b;white-space:nowrap;">
-                            <%= rev.getDatePosted() != null ? df.format(rev.getDatePosted()) : "-" %>
+                            <%= rev.getCreatedAt() != null ? df.format(rev.getCreatedAt()) : "-" %>
                         </td>
                         <td style="text-align:center;">
                             <form action="AdminFeedbackServlet" method="POST" style="margin:0;"
