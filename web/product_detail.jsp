@@ -8,6 +8,16 @@
 <%@page import="com.freshcart.ejb.ReviewBean"%>
 <%@page import="com.freshcart.model.CartItem"%>
 <%@page import="javax.naming.InitialContext"%>
+<%!
+    private String escHtml(String input) {
+        if (input == null) return "";
+        return input.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+%>
 <!DOCTYPE html>
 <%
     String idParam = request.getParameter("id");
@@ -278,14 +288,19 @@
             <%
                 if (reviews != null && !reviews.isEmpty()) {
                     for (Review rev : reviews) {
+                        String custName = (rev.getCustomerName() != null && !rev.getCustomerName().trim().isEmpty())
+                                ? rev.getCustomerName().trim() : "Customer";
+                        String initial = custName.substring(0, 1).toUpperCase();
+                        int revRating = rev.getRating() != null ? rev.getRating().intValue() : 0;
+                        String adminReply = rev.getAdminReply();
             %>
                 <div class="review-item">
                     <div class="review-header">
                         <div class="review-user">
                             <span style="background:#e0f2fe;color:#0369a1;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;">
-                                <%= rev.getCustomerName().substring(0, 1).toUpperCase() %>
+                                <%= escHtml(initial) %>
                             </span>
-                            <span><%= rev.getCustomerName() %></span>
+                            <span><%= escHtml(custName) %></span>
                         </div>
                         <div class="review-date">
                             <%= rev.getCreatedAt() != null ? df.format(rev.getCreatedAt()) : "Recently" %>
@@ -293,13 +308,19 @@
                     </div>
                     <div style="margin-bottom:6px;">
                         <% for (int s = 1; s <= 5; s++) { %>
-                            <span style="color:<%= s <= rev.getRating() ? "#f59e0b" : "#cbd5e1" %>; font-size:14px;">★</span>
+                            <span style="color:<%= s <= revRating ? "#f59e0b" : "#cbd5e1" %>; font-size:14px;">★</span>
                         <% } %>
-                        <span style="font-size:12px;font-weight:700;color:var(--dark);margin-left:4px;"><%= rev.getRating() %>.0</span>
+                        <span style="font-size:12px;font-weight:700;color:var(--dark);margin-left:4px;"><%= revRating %>.0</span>
                     </div>
                     <div class="review-body">
-                        <%= rev.getReviewText() %>
+                        <%= escHtml(rev.getReviewText()) %>
                     </div>
+                    <% if (adminReply != null && !adminReply.trim().isEmpty()) { %>
+                        <div style="margin-top:10px;padding:10px 14px;background:#f0fdf4;border-left:3px solid #1a9e5c;border-radius:6px;font-size:13px;color:#1e293b;">
+                            <div style="font-size:11px;font-weight:700;color:#15803d;text-transform:uppercase;margin-bottom:3px;">🛡️ Store Admin Reply</div>
+                            <div><%= escHtml(adminReply) %></div>
+                        </div>
+                    <% } %>
                 </div>
             <%
                     }

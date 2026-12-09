@@ -6,6 +6,19 @@
 <%@page import="java.text.SimpleDateFormat"%>
 <%@page import="javax.naming.InitialContext"%>
 <%@page import="com.freshcart.ejb.ReviewBean"%>
+<%@page import="com.freshcart.entity.Review"%>
+<%@page import="java.util.HashMap"%>
+<%@page import="java.util.Map"%>
+<%!
+    private String escHtml(String input) {
+        if (input == null) return "";
+        return input.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+%>
 <!DOCTYPE html>
 <%
     Customer user = (Customer) session.getAttribute("currentCustomer");
@@ -84,6 +97,16 @@
     List<CustomerOrder> myOrders = orderBean.getCustomerOrders(user.getId());
     ReviewBean reviewBean = (ReviewBean) ic.lookup("java:module/ReviewBean");
 
+    Map<Integer, Review> myReviewMap = new HashMap<Integer, Review>();
+    List<Review> myReviews = reviewBean.getCustomerReviews(user.getId());
+    if (myReviews != null) {
+        for (Review r : myReviews) {
+            if (r.getCustomerOrderId() != null) {
+                myReviewMap.put(r.getCustomerOrderId(), r);
+            }
+        }
+    }
+
     int totalOrders = (myOrders != null) ? myOrders.size() : 0;
     double totalSpent = 0;
     if (myOrders != null) {
@@ -137,11 +160,13 @@
 
                 boolean orderBelongsToCustomer = false;
 
-                for (CustomerOrder order : myOrders) {
-                    if (order.getId() != null &&
-                        order.getId().intValue() == selectedOrderId) {
-                        orderBelongsToCustomer = true;
-                        break;
+                if (myOrders != null) {
+                    for (CustomerOrder order : myOrders) {
+                        if (order.getId() != null &&
+                            order.getId().intValue() == selectedOrderId) {
+                            orderBelongsToCustomer = true;
+                            break;
+                        }
                     }
                 }
 
@@ -239,21 +264,41 @@
             </div>
             <div class="status-badge">✅ Delivered</div>
         </div>
-             <div style="padding:0 24px 18px;text-align:right;">
+             <div style="padding:0 24px 18px;">
 
-                <% if (alreadyReviewed) { %>
-
-                    <span style="background:#eff6ff;color:#2563eb;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:700;">
-                        ✓ Reviewed
-                    </span>
-
+                <%
+                    Review existingReview = myReviewMap.get(o.getId());
+                    if (alreadyReviewed) {
+                %>
+                    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:8px;">
+                            <span style="background:#eff6ff;color:#2563eb;padding:5px 12px;border-radius:8px;font-size:12px;font-weight:700;">
+                                ✓ Reviewed
+                            </span>
+                            <% if (existingReview != null && existingReview.getRating() != null) { %>
+                                <span style="color:#f59e0b;font-size:14px;font-weight:700;">
+                                    <% for (int s = 1; s <= 5; s++) { %><%= s <= existingReview.getRating() ? "★" : "☆" %><% } %>
+                                    <span style="color:#0f172a;font-size:12px;margin-left:4px;"><%= existingReview.getRating() %>.0</span>
+                                </span>
+                            <% } %>
+                        </div>
+                        <% if (existingReview != null && existingReview.getReviewText() != null) { %>
+                            <p style="margin:4px 0 0;font-size:13px;color:#334155;"><%= escHtml(existingReview.getReviewText()) %></p>
+                        <% } %>
+                        <% if (existingReview != null && existingReview.getAdminReply() != null && !existingReview.getAdminReply().trim().isEmpty()) { %>
+                            <div style="margin-top:8px;padding:8px 12px;background:#f0fdf4;border-left:3px solid #1a9e5c;border-radius:6px;font-size:12px;color:#1e293b;">
+                                <strong style="color:#15803d;">Store Admin Reply:</strong>
+                                <%= escHtml(existingReview.getAdminReply()) %>
+                            </div>
+                        <% } %>
+                    </div>
                 <% } else { %>
-
-                    <a href="user_dashboard.jsp?writeReview=<%= o.getId() %>"
-                        style="display:inline-block;background:#1a9e5c;color:white;padding:9px 18px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
-                         ⭐ Write a Review
-                     </a>
-
+                    <div style="text-align:right;">
+                        <a href="user_dashboard.jsp?writeReview=<%= o.getId() %>"
+                            style="display:inline-block;background:#1a9e5c;color:white;padding:9px 18px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:700;">
+                             ⭐ Write a Review
+                        </a>
+                    </div>
                 <% } %>
 
             </div> 

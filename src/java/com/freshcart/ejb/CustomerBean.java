@@ -15,10 +15,23 @@ public class CustomerBean {
     // Method untuk daftar pelanggan baru (Boleh diguna semula)
     public boolean registerCustomer(String name, String email, String phone, String password) {
         try {
+            if (email == null || email.trim().isEmpty()) {
+                return false;
+            }
+            String cleanEmail = email.trim();
+            Long existingCount = em.createQuery(
+                "SELECT COUNT(c) FROM Customer c WHERE LOWER(c.email) = LOWER(:email)",
+                Long.class)
+                .setParameter("email", cleanEmail)
+                .getSingleResult();
+            if (existingCount != null && existingCount > 0) {
+                return false;
+            }
+
             Customer newCustomer = new Customer();
-            newCustomer.setName(name);
-            newCustomer.setEmail(email);
-            newCustomer.setPhone(phone);
+            newCustomer.setName(name != null ? name.trim() : "");
+            newCustomer.setEmail(cleanEmail);
+            newCustomer.setPhone(phone != null ? phone.trim() : "");
             newCustomer.setPassword(password);
             
             // Simpan ke dalam database

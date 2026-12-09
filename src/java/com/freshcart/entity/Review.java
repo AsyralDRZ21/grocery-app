@@ -43,6 +43,9 @@ public class Review implements Serializable {
     @Transient
     private String customerName;
 
+    @Transient
+    private String orderedProductsSummary;
+
     @Temporal(TemporalType.TIMESTAMP)
     @Column(name = "CREATED_AT")
     private Date createdAt;
@@ -112,5 +115,13 @@ public class Review implements Serializable {
 
     public void setCustomerName(String customerName) {
         this.customerName = customerName;
+    }
+
+    public String getOrderedProductsSummary() {
+        return orderedProductsSummary;
+    }
+
+    public void setOrderedProductsSummary(String orderedProductsSummary) {
+        this.orderedProductsSummary = orderedProductsSummary;
     }
 }
