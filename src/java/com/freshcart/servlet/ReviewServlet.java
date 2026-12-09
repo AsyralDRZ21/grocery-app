@@ -27,6 +27,7 @@ public class ReviewServlet extends HttpServlet {
                           HttpServletResponse response)
             throws ServletException, IOException {
 
+        request.setCharacterEncoding("UTF-8");
         HttpSession session = request.getSession(false);
 
         // Check customer login
@@ -63,7 +64,7 @@ public class ReviewServlet extends HttpServlet {
                     "user_dashboard.jsp?review=failed");
             }
 
-        } catch (NumberFormatException e) {
+        } catch (Exception e) {
             response.sendRedirect(
                 "user_dashboard.jsp?review=failed");
         }
